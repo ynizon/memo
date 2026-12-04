@@ -11,7 +11,7 @@ class UserController extends Controller
 {
     public function index()
     {
-        if (Auth::user()->admin || Auth::user()->email == env("ADMIN_EMAIL"))
+        if (Auth::user()->isAdmin())
         {
             $users = User::all();
             return view('users/index', compact('users'));
@@ -25,7 +25,7 @@ class UserController extends Controller
      */
     public function destroy(User $user)
     {
-        if (Auth::user()->admin || Auth::user()->email == env("ADMIN_EMAIL")) {
+        if (Auth::user()->isAdmin()) {
             $user->delete();
             return redirect()->route('users.index')
                 ->with('success', __('User deleted successfully'));
@@ -52,7 +52,7 @@ class UserController extends Controller
     }
 
     public function togglePremium(int $userId){
-        if (Auth::user()->email != env("ADMIN_EMAIL") && Auth::user()->isAdmin()){
+        if (!Auth::user()->isAdmin()){
             abort(403, 'Unauthorized action.');
         }
         $user = User::find($userId);
@@ -63,7 +63,7 @@ class UserController extends Controller
     }
 
     public function toggleAdmin(int $userId){
-        if (Auth::user()->email != env("ADMIN_EMAIL") && Auth::user()->isAdmin()){
+        if (!Auth::user()->isAdmin()){
             abort(403, 'Unauthorized action.');
         }
         $user = User::find($userId);

@@ -57,6 +57,9 @@ return [
     // Reverse proxies whose X-Forwarded-* headers are trusted: "*" or a list (ex: "10.0.3.0/24 172.16.0.0/12")
     'trusted_proxies' => env('TRUSTED_PROXIES', '*'),
 
+    // E-mail of the main administrator (sees and manages all the users)
+    'admin_email' => env('ADMIN_EMAIL'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

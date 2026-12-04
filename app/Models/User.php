@@ -107,8 +107,10 @@ class User extends Authenticatable
         return $this->premium;
     }
 
-    public function isAdmin(){
-        return $this->admin;
+    public function isAdmin(): bool {
+        // ADMIN_EMAIL is read through the config: env() returns null once the config is cached (Docker)
+        $adminEmail = (string) config('app.admin_email');
+        return (bool) $this->admin || ($adminEmail !== '' && strcasecmp((string) $this->email, $adminEmail) === 0);
     }
 
     public function sendReminders() {

@@ -77,7 +77,7 @@
                                                 <input class="form-check-input ms-auto" type="checkbox" value="1"
                                                        name="admin"
                                                        onclick="toogleAdmin({{$user->id}})"
-                                                       @if ($user->admin || $user->email == env("ADMIN_EMAIL")) checked @endif>
+                                                       @if ($user->isAdmin()) checked @endif>
                                             </div>
                                         </td>
                                         <td class="align-middle bg-transparent border-bottom">
