@@ -20,6 +20,6 @@ Schedule::command('queue:work --stop-when-empty')
         ->withoutOverlapping();
 
 Schedule::command('linxo:import')
-        ->dailyAt('06:00')
+        ->dailyAt('12:00')
         ->timezone('Europe/Paris')
         ->withoutOverlapping();
