@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\CategoryRuleController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\CategoryController;
@@ -24,6 +27,7 @@ Route::get('/', function () {
 });
 
 Route::get('/notify', [NotifyController::class, 'index']);
+Route::get('/calendar/{user_id}', [CalendarController::class,'show'])->name('calendars.show');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -32,13 +36,18 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/users/{id}/togglePremium', [UserController::class, 'togglePremium'])->name('profile.togglePremium');
     Route::get('/users/{id}/toggleAdmin', [UserController::class, 'toggleAdmin'])->name('profile.toggleAdmin');
+    Route::post('/users/linxo', [UserController::class, 'setLinxo'])->name('profile.setLinxo');
     Route::post('/users/bank/{field}', [UserController::class, 'setBankDate'])->name('profile.setBankDate');
     Route::get('/accounts/remove_amount', [AccountController::class, 'remove_amount'])->name('accounts.remove_amount');
+    Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
+    Route::post('/category-rules', [CategoryRuleController::class, 'store'])->name('category-rules.store');
+    Route::delete('/category-rules/{categoryRule}', [CategoryRuleController::class, 'destroy'])->name('category-rules.destroy');
     Route::resource('/accounts', AccountController::class);
     Route::resource('/loans', LoanController::class);
     Route::post('/accounts/add_amount', [AccountController::class, 'add_amount'])->name('accounts.add_amount');
     Route::post('/accounts/add_csv', [AccountController::class, 'add_csv'])->name('accounts.add_csv');
     Route::resource('/categories', CategoryController::class);
+    Route::resource('/calendars', CalendarController::class);
     Route::resource('/tasks', TaskController::class);
     Route::resource('/groups', GroupController::class);
     Route::post('/groups/addto/{groupId}', [GroupController::class, 'addto'])->name('groups.addto');

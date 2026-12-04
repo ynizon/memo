@@ -9,6 +9,7 @@ use App\Models\AccountAmount;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class AccountController extends Controller
 {
@@ -40,25 +41,20 @@ class AccountController extends Controller
             }
         }
 
-        //Add missing months amounts (if no transactions during some months)
-        $lastDate = null;
+        //Add the new month (the calculated months go until next month)
+        $nextMonth = date("Y-m-01", strtotime("first day of next month"));
         foreach ($accounts as $account){
-            if ($lastDate == null or $account->updated_at >= $lastDate){
-                $lastDate = $account->updated_at;
-            }
-        }
-
-        if ($lastDate != null){
-            foreach ($accounts as $account){
+            $lastMonth = AccountAmount::where("account_id","=",$account->id)
+                ->where("calculated","=",true)
+                ->max("created_at");
+            if (substr($lastMonth ?? '',0,10) != $nextMonth){
                 $lastAmounts = AccountAmount::where("account_id","=",$account->id)
                     ->where("calculated","=",false)
                     ->orderBy("created_at","desc")->get();
 
-                if (substr($account->updated_at,0,10) != date("Y-m-d")){
-                    $account->refreshAmountMonths($firstTransaction, $lastAmounts, $lastDate);
-                    $account->updated_at = date("Y-m-d");
-                    $account->save();
-                }
+                DB::transaction(fn () => $account->refreshAmountMonths($firstTransaction, $lastAmounts));
+                $account->updated_at = date("Y-m-d");
+                $account->save();
             }
         }
 

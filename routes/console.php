@@ -18,3 +18,8 @@ Schedule::call(function () {
 Schedule::command('queue:work --stop-when-empty')
         ->daily()
         ->withoutOverlapping();
+
+Schedule::command('linxo:import')
+        ->dailyAt('06:00')
+        ->timezone('Europe/Paris')
+        ->withoutOverlapping();

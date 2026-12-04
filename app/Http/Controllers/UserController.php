@@ -73,6 +73,27 @@ class UserController extends Controller
         return redirect()->route('users.index');
     }
 
+    public function setLinxo(Request $request){
+        $request->validate([
+            'linxo_login' => 'nullable|string|max:255',
+            'linxo_password' => 'nullable|string|max:255',
+        ]);
+
+        $user = Auth::user();
+        $user->linxo_login = $request->input('linxo_login') ?: null;
+        // An empty password keeps the saved one, unless the login is removed
+        if ($request->filled('linxo_password')) {
+            $user->linxo_password = $request->input('linxo_password');
+        }
+        if ($user->linxo_login === null) {
+            $user->linxo_password = null;
+        }
+        $user->linxo_error = null;
+        $user->save();
+
+        return redirect("/accounts")->with('success', __("Linxo access saved"));
+    }
+
     public function setBankDate($field, Request $request){
         $value = $request->input("value");
         $field == "start" ? $field = "bank_start_at" : $field = 'bank_end_at';

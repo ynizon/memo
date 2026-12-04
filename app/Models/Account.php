@@ -54,143 +54,108 @@ class Account extends Model
 
     public function refreshAmount(?Transaction $firstTransaction): float
     {
-        $lastAmount = AccountAmount::where("account_id","=",$this->id)
-            ->where("calculated","=",false)
-            ->orderBy("created_at","desc")->first();
-        $total = 0;
-        if ($lastAmount){
-            //Current total of the account
-            $transactions = DB::table('transactions')
-                ->join('accounts', 'transactions.account_id', '=', 'accounts.id')
-                ->where('accounts.id', $this->id)
-                ->where("transactions.created_at",">",$lastAmount->created_at)
-                ->selectRaw("SUM(transactions.amount) as sum_amount")
-                ->get();
-
-            $total = $lastAmount->amount;
-            foreach ($transactions as $transaction)
-            {
-                $total = $total + $transaction->sum_amount;
-            }
-
-            //Calculate of the last months
+        return DB::transaction(function () use ($firstTransaction) {
             $lastAmounts = AccountAmount::where("account_id","=",$this->id)
                 ->where("calculated","=",false)
                 ->orderBy("created_at","desc")->get();
-
-            $this->refreshAmountMonths($firstTransaction, $lastAmounts);
+            $lastAmount = $lastAmounts->first();
+            $total = 0;
+            if ($lastAmount){
+                //Current total of the account
+                $total = $lastAmount->amount + DB::table('transactions')
+                    ->where('account_id', $this->id)
+                    ->where("created_at",">",$lastAmount->created_at)
+                    ->sum("amount");
+            }
 
             foreach ($this->loans as $loan)
             {
-                $loan->refresh();
+                $loan->refreshAmounts();
             }
-        }
 
-        return $total;
+            //Calculate of the last months
+            $this->refreshAmountMonths($firstTransaction, $lastAmounts);
+
+            return $total;
+        });
     }
 
-    public function refreshAmountMonths(?Transaction $firstTransaction, Collection $lastAmounts, DateTime $lastDate = null): void
+    /**
+     * Calculate the balance at the end of each month, from the first transaction of the user
+     * until next month (the same months for all accounts, to align them on the graph)
+     *
+     * With C(t) the sum of the transactions until t, the balance at t from a reference amount A is :
+     * A->amount + C(t) - C(A->created_at)
+     * A month uses the first reference amount after it, or the last reference amount for the next months
+     */
+    public function refreshAmountMonths(?Transaction $firstTransaction, Collection $lastAmounts): void
     {
-        $firstDay = substr($firstTransaction->created_at,0,7)."-01";
-        $firstDate = new DateTime($firstDay);
-        $lastDay = date("Y-m-d");
-        if ($lastDate == null){
-            $lastDate = new DateTime($lastDay);
-            $lastDate->modify('+1 month');
-        }
-
         //Delete calculated months
         DB::table('account_amounts')
             ->where('account_id', $this->id)
             ->where("calculated","=",true)
             ->delete();
 
-        //Init all months
-        $months = [];
-        while ($lastDate->format('Y-m-01') >= $firstDate->format("Y-m-01")){
-            $months[$lastDate->format('Y-m-01')] = 0;
-            $lastDate->modify('-1 month');
+        if (!$firstTransaction) {
+            return;
         }
 
-        //Fill old months
-        foreach ($lastAmounts as $lastAmount){
-            $transactions = DB::table('transactions')
-                ->where('account_id', $this->id)
-                ->where("transactions.created_at","<", $lastAmount->created_at)
-                ->where("transactions.created_at",">=", $firstDay)
-                ->selectRaw("SUM(transactions.amount) as sum_amount,
-                STRFTIME('%Y-%m-01', transactions.created_at) as month")
-                ->groupBy("month")
-                ->orderBy("month","asc")
-                ->get();
+        $firstDate = new DateTime(substr($firstTransaction->created_at,0,7)."-01");
+        $endDate = new DateTime(date("Y-m-01"));
+        $endDate->modify('+1 month');
 
-            $firstDate = new DateTime($firstDay);
-            $currentAmount = $lastAmount->amount;
-            $lastDay = $lastAmount->created_at;
-            $lastDate = new DateTime($lastDay);
+        //Sum of the transactions of each month
+        $monthSums = DB::table('transactions')
+            ->where('account_id', $this->id)
+            ->selectRaw("SUM(amount) as sum_amount, STRFTIME('%Y-%m-01', created_at) as month")
+            ->groupBy("month")
+            ->pluck("sum_amount", "month");
 
-            while ($lastDate->format('Y-m-01') >= $firstDate->format("Y-m-01")){
-                foreach ($transactions as $transaction) {
-                    if ($transaction->month == $lastDate->format('Y-m-01')){
-                        $currentAmount -= $transaction->sum_amount;
-                    }
-                }
+        //Sum of the transactions until each reference amount
+        $amountSums = DB::table('account_amounts')
+            ->leftJoin('transactions', function ($join) {
+                $join->on('transactions.account_id', '=', 'account_amounts.account_id')
+                    ->on('transactions.created_at', '<=', 'account_amounts.created_at');
+            })
+            ->where('account_amounts.account_id', $this->id)
+            ->where('account_amounts.calculated', '=', false)
+            ->groupBy('account_amounts.id')
+            ->selectRaw('account_amounts.id, COALESCE(SUM(transactions.amount), 0) as sum_amount')
+            ->pluck('sum_amount', 'id');
 
-                $months[$lastDate->format('Y-m-01')] = $currentAmount;
-                $lastDate->modify('-1 month');
-            }
+        $references = [];
+        foreach ($lastAmounts->sortBy('created_at') as $lastAmount) {
+            $references[] = [
+                'month' => substr($lastAmount->created_at, 0, 7)."-01",
+                'offset' => $lastAmount->amount - ($amountSums[$lastAmount->id] ?? 0),
+            ];
         }
 
-        //Fill months after the last amount
-        if (count($lastAmounts) > 0) {
-            $lastAmount = $lastAmounts->first();
-
-            $transactions = DB::table('transactions')
-                ->where('account_id', $this->id)
-                ->where("transactions.created_at",">=",$lastAmount->created_at)
-                ->selectRaw("SUM(transactions.amount) as sum_amount,
-                STRFTIME('%Y-%m-01', transactions.created_at) as month")
-                ->groupBy("month")
-                ->orderBy("month","asc")
-                ->get();
-
-            $firstDay = $lastAmount->created_at;
-            $firstDate = new DateTime($firstDay);
-
-            $lastDay = date("Y-m-d");
-            $lastDate = new DateTime($lastDay);
-            $lastDate->modify('+1 month');
-            $currentAmount = $lastAmount->amount;
-
-            foreach ($transactions as $transaction) {
-                if ($transaction->month == $firstDate->format('Y-m-01')) {
-                    $currentAmount += $transaction->sum_amount;
-                }
+        $rows = [];
+        $now = date("Y-m-d H:i:s");
+        $cumulative = 0;
+        $reference = 0;
+        $date = clone $firstDate;
+        while ($date <= $endDate) {
+            $month = $date->format('Y-m-01');
+            $cumulative += $monthSums[$month] ?? 0;
+            while ($reference < count($references) - 1 && $references[$reference]['month'] <= $month) {
+                $reference++;
             }
-            $months[$firstDate->format('Y-m-01')] = $currentAmount;
 
-            // Next months
-            $firstDate->modify('+1 month');
-            while ($firstDate->format("Y-m-01") <= $lastDate->format('Y-m-01')) {
-                foreach ($transactions as $transaction) {
-                    if ($transaction->month == $firstDate->format('Y-m-01')) {
-                        $currentAmount += $transaction->sum_amount;
-                    }
-                }
-
-                $months[$firstDate->format('Y-m-01')] = $currentAmount;
-                $firstDate->modify('+1 month');
-            }
+            $rows[] = [
+                'account_id' => $this->id,
+                'amount' => count($references) > 0 ? round($references[$reference]['offset'] + $cumulative, 2) : 0,
+                'calculated' => true,
+                'created_at' => $month." 00:00:00",
+                'updated_at' => $now,
+            ];
+            $date->modify('+1 month');
         }
 
         //Fill AccountAmount table
-        foreach ($months as $month => $monthlyAmount){
-            $accountAmount = new AccountAmount();
-            $accountAmount->created_at = $month;
-            $accountAmount->account_id = $this->id;
-            $accountAmount->amount = round($monthlyAmount,2);
-            $accountAmount->calculated = 1;
-            $accountAmount->save();
+        foreach (array_chunk($rows, 100) as $chunk) {
+            DB::table('account_amounts')->insert($chunk);
         }
     }
 //
@@ -340,12 +305,7 @@ class Account extends Model
 //    }
 
     public function lastAmount(){
-        $amountTmp = new AccountAmount();
-        $amounts = AccountAmount::where("account_id","=",$this->id)->orderBy("created_at","desc")->get();
-
-        foreach ($amounts as $amount){
-            return $amount;
-        }
-        return $amountTmp;
+        return AccountAmount::where("account_id","=",$this->id)->orderBy("created_at","desc")->first()
+            ?? new AccountAmount();
     }
 }

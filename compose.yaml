@@ -1,0 +1,33 @@
+# Usage: docker compose up -d   (image ynizon/memo from Docker Hub, built by .github/workflows/docker.yml)
+#        docker compose up -d --build   to build the image locally
+# Application on http://localhost:8080
+#
+# Everything is kept in the shared volume /data (./data by default):
+#   .env (created the first time with a new APP_KEY), database.sqlite, storage/ (attachments, logs...)
+
+x-memo: &memo
+  image: ynizon/memo:${MEMO_TAG:-latest}
+  build: .
+  environment:
+    TZ: ${TZ:-Europe/Paris}
+  volumes:
+    - ${MEMO_DATA:-./data}:/data
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *memo
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      RUN_MIGRATIONS: "1"
+    ports:
+      - "${APP_PORT:-8080}:80"
+
+  # Laravel scheduler: reminders, queue, daily Linxo import (php artisan linxo:import)
+  scheduler:
+    <<: *memo
+    command: ["php", "artisan", "schedule:work"]
+    # Chromium needs memory for the Linxo pages
+    shm_size: 512m
+    depends_on:
+      - app

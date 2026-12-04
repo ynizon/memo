@@ -27,3 +27,8 @@ Homestead.json
 install.bat
 public/phpliteadmin.php
 public/phpliteadmin.config.php
+# Docker data volume (.env, database, storage)
+/data/
+
+# Aider (chat history may contain personal data)
+.aider*

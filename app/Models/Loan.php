@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class Loan extends Model
@@ -51,25 +50,21 @@ class Loan extends Model
             ->orderBy("created_at","asc");
     }
 
-    public function refresh(){
-        //Get first date of loan
-        $from = Loan::where("user_id","=", Auth::user()->id)->min('from');
-        $firstDay = substr($from,0,7)."-01";
-        $firstDate = new DateTime($firstDay);
-        $lastDay = date("Y-m-01");
-        $lastDate = new DateTime($lastDay);
-
+    public function refreshAmounts(){
         //Delete calculated months
         DB::table('loan_amounts')
-            ->where('loan_id', $this->account_id)
+            ->where('loan_id', $this->id)
             ->delete();
 
-        //Init all months
-        $months = [];
-        while ($firstDate->format("Y-m-01") <= $lastDate->format('Y-m-01')){
-            $months[$lastDate->format('Y-m-01')] = $this->amount;
-            $firstDate->modify('+1 month');
+        //Get first date of loan
+        $from = Loan::where("user_id","=", $this->user_id)->min('from');
+        if (!$from) {
+            return;
         }
+        $firstDay = substr($from,0,7)."-01";
+        $lastDay = date("Y-m-01");
+        $lastDate = new DateTime($lastDay);
+        $months = [];
 
         //Look for ref
         $transactions = DB::table('transactions')
@@ -78,31 +73,28 @@ class Loan extends Model
             ->selectRaw("SUM(transactions.amount) as sum_amount,
                 STRFTIME('%Y-%m-01', transactions.created_at) as month")
             ->groupBy("month")
-            ->orderBy("month","asc")
-            ->get();
+            ->pluck("sum_amount", "month");
 
         $firstDate = new DateTime($firstDay);
         $currentAmount = 0;
-        while ($firstDate->format("Y-m-01") <= $lastDate->format('Y-m-01')){
-            $sumMonth = 0;
-            foreach ($transactions as $transaction) {
-                if ($transaction->month == $firstDate->format('Y-m-01')) {
-                    $sumMonth += $transaction->sum_amount;
-                    $currentAmount += $transaction->sum_amount;
-                }
-            }
+        $now = date("Y-m-d H:i:s");
+        while ($firstDate <= $lastDate){
+            $month = $firstDate->format('Y-m-01');
+            $sumMonth = $transactions[$month] ?? 0;
+            $currentAmount += $sumMonth;
 
-            $months[$firstDate->format('Y-m-01')] = $sumMonth;
+            $months[] = [
+                'loan_id' => $this->id,
+                'amount' => round($sumMonth, 2),
+                'created_at' => $month." 00:00:00",
+                'updated_at' => $now,
+            ];
             $firstDate->modify('+1 month');
         }
 
-        //Fill AccountAmount table
-        foreach ($months as $month => $monthlyAmount){
-            $loanAmount = new LoanAmount();
-            $loanAmount->created_at = $month;
-            $loanAmount->loan_id = $this->id;
-            $loanAmount->amount = round($monthlyAmount,2);
-            $loanAmount->save();
+        //Fill LoanAmount table
+        foreach (array_chunk($months, 100) as $chunk) {
+            DB::table('loan_amounts')->insert($chunk);
         }
 
         $this->amount_now = $this->amount + $currentAmount;

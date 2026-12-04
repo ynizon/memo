@@ -34,6 +34,20 @@
                                         </label>
                                     </form>
 
+                                    <form method="post" action="/users/linxo" class="d-flex justify-content-end gap-2 mb-2">
+                                        {{ csrf_field() }}
+                                        <input type="text" name="linxo_login" class="form-control form-control-sm w-auto"
+                                               placeholder="{{__("Linxo login")}}" autocomplete="off"
+                                               value="{{ Auth::user()->linxo_login }}">
+                                        <input type="password" name="linxo_password" class="form-control form-control-sm w-auto"
+                                               autocomplete="new-password"
+                                               placeholder="{{ Auth::user()->linxo_password ? '••••••••' : __("Linxo password") }}">
+                                        <button type="submit" class="btn btn-sm btn-dark mb-0">{{__("Save")}}</button>
+                                    </form>
+                                    @if (Auth::user()->linxo_error)
+                                        <p class="text-danger text-xs">{{__("Last automatic import failed")}}: {{ Auth::user()->linxo_error }}</p>
+                                    @endif
+
                                     <label class="btn btn-dark btn-primary" >
                                             <span >
                                                 <a style="color:#fff" href="/loans">{{__("Loan Management")}}</a>
@@ -84,7 +98,7 @@
                                 </thead>
                                 <tbody>
                                     @foreach ($accounts as $account)
-                                        <tr>
+                                        <tr data-active="{{$account->active ? 1 : 0}}">
                                             <td class="align-middle bg-transparent border-bottom">
                                                 <div class="d-flex">
                                                     <a href="/accounts/{{$account->id}}/edit">
@@ -113,7 +127,7 @@
                                 </tbody>
                                 <tfoot>
                                     <tr>
-                                        <th>{{__("Total page")}}
+                                        <th>{{__("Total ON")}}
                                             <br/>{{__("Total full")}}
                                         </th>
                                         <th></th>
@@ -454,11 +468,12 @@
 </x-app-layout>
 
 <script src="/assets/js/plugins/datatables.js"></script>
-<script src="/assets/js/plugins/datatables-override.js"></script>
+<script src="/assets/js/plugins/datatables-override.js?v={{ filemtime(public_path('assets/js/plugins/datatables-override.js')) }}"></script>
 <script>
     window.onload = function(e){
         let columnDefs = setColumnDefsAmount(1);
-        const dataTableBasic = initializeDataTable("#datatable", 1, columnDefs);
+        const dataTableBasic = initializeDataTable("#datatable", 1, columnDefs,
+            (row) => row.dataset.active === '1');
 
         $('#datatable-search').keyup(function () {
             dataTableBasic.search($(this).val()).draw();

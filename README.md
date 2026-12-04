@@ -27,6 +27,25 @@ If you want admin@admin.com / admin user, use
 If you don't want
 - php artisan migrate
 
+## Docker
+
+L'image `ynizon/memo` est construite et publiée sur Docker Hub par GitHub Actions (`.github/workflows/docker.yml`)
+à chaque push sur `main` (tag `latest`) et pour chaque tag `v1.2.3`. Secrets GitHub nécessaires :
+`DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN`.
+
+```bash
+docker compose up -d          # http://localhost:8080
+```
+
+Tout ce qui doit être conservé est dans le volume partagé `/data` (`./data` par défaut, `MEMO_DATA` pour le changer) :
+
+- `.env` : créé au premier démarrage depuis `.env.example`, avec une `APP_KEY` générée.
+  Ne jamais changer cette clé : elle chiffre aussi les mots de passe Linxo.
+- `database.sqlite` : la base (pour reprendre une base existante, la copier dans `data/` avant le démarrage).
+- `storage/` : pièces jointes, logs, profil Chrome de l'import Linxo.
+
+Le service `scheduler` lance les tâches planifiées, dont l'import Linxo quotidien (`php artisan linxo:import`).
+
 ## Theme
 Creative TIM
 https://corporate-ui-dashboard-laravel.creative-tim.com/laravel-examples/users-management

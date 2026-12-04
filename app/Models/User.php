@@ -35,6 +35,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'linxo_password',
     ];
 
     /**
@@ -47,6 +48,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'linxo_password' => 'encrypted',
         ];
     }
 
@@ -68,6 +70,11 @@ class User extends Authenticatable
     public function tasks(): Collection
     {
         return $this->hasMany(Task::class)->orderBy('created_at','desc')->get();
+    }
+
+    public function calendars(): Collection
+    {
+        return $this->hasMany(Calendar::class)->orderBy('created_at','desc')->get();
     }
 
     public function groups(): Collection

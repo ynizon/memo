@@ -16,6 +16,7 @@ class Transaction extends Model
         'user_id',
         'amount',
         'category',
+        'category_parent',
         'note',
         'check_number',
     ];

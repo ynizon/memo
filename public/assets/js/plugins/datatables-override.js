@@ -1,4 +1,6 @@
-function initializeDataTable(tableSelector, footerColumnIndex, customColumnDefs) {
+// rowFilter (optional): function(rowNode) returning true for the rows of the first total,
+// instead of the rows of the current page
+function initializeDataTable(tableSelector, footerColumnIndex, customColumnDefs, rowFilter) {
 	return new DataTable(tableSelector, {
 		"language": {
 			"url": "/assets/js/fr-FR.json"
@@ -37,12 +39,21 @@ function initializeDataTable(tableSelector, footerColumnIndex, customColumnDefs)
 						return intVal(a) + intVal(b);
 					}, 0);
 
-				let pageTotal = api
-					.column(footerColumnIndex, {page: 'current'})
-					.data()
-					.reduce(function (a, b) {
-						return intVal(a) + intVal(b);
-					}, 0);
+				let pageTotal = 0;
+				if (rowFilter) {
+					api.rows().every(function () {
+						if (rowFilter(this.node())) {
+							pageTotal += intVal(api.cell(this.index(), footerColumnIndex).data());
+						}
+					});
+				} else {
+					pageTotal = api
+						.column(footerColumnIndex, {page: 'current'})
+						.data()
+						.reduce(function (a, b) {
+							return intVal(a) + intVal(b);
+						}, 0);
+				}
 
 				let formatNumber = (num) => num.toLocaleString('fr-FR', {
 					minimumFractionDigits: 2,

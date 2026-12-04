@@ -202,7 +202,7 @@
 </x-app-layout>
 
 <script src="/assets/js/plugins/datatables.js"></script>
-<script src="/assets/js/plugins/datatables-override.js"></script>
+<script src="/assets/js/plugins/datatables-override.js?v={{ filemtime(public_path('assets/js/plugins/datatables-override.js')) }}"></script>
 <script>
     window.onload = function(e){
         let columnDefs = setColumnDefsAmount([1,2]);

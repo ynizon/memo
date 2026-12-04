@@ -36,4 +36,9 @@ return [
         'beams_secret_key' => env('PUSHER_BEAM_SECRET_KEY'),
     ],
 
+    'linxo' => [
+        // Node binary used to drive Chrome for the automatic Linxo import (php artisan linxo:import)
+        'node' => env('LINXO_NODE', 'node'),
+    ],
+
 ];
