@@ -26,15 +26,23 @@ if ! grep -Eq '^APP_KEY=.+' /data/.env; then
     as_www php artisan key:generate --force
 fi
 
-if [ "${RUN_MIGRATIONS:-0}" = "1" ]; then
+# The web container migrates the database by default (RUN_MIGRATIONS=0 to disable)
+WEB=0
+[ "$1" = "apache2-foreground" ] && WEB=1
+if [ "${RUN_MIGRATIONS:-$WEB}" = "1" ]; then
     as_www php artisan migrate --force
     as_www php artisan storage:link 2>/dev/null || true
 fi
 as_www php artisan config:cache
-as_www php artisan view:cache
+# A view that can not be compiled must not prevent the application from starting
+as_www php artisan view:cache || echo "Warning: view:cache failed, the views will be compiled on demand" >&2
 
 # Apache starts as root then switches to www-data, the other commands run as www-data
-if [ "$1" = "apache2-foreground" ]; then
+if [ "$WEB" = "1" ]; then
+    # Scheduled tasks (reminders, queue, daily Linxo import) in the same container (RUN_SCHEDULER=0 to disable)
+    if [ "${RUN_SCHEDULER:-1}" = "1" ]; then
+        (export HOME=/tmp; as_www php artisan schedule:work >> /data/storage/logs/scheduler.log 2>&1) &
+    fi
     exec "$@"
 fi
 export HOME=/tmp

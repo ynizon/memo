@@ -4,30 +4,20 @@
 #
 # Everything is kept in the shared volume /data (./data by default):
 #   .env (created the first time with a new APP_KEY), database.sqlite, storage/ (attachments, logs...)
-
-x-memo: &memo
-  image: ynizon/memo:${MEMO_TAG:-latest}
-  build: .
-  environment:
-    TZ: ${TZ:-Europe/Paris}
-  volumes:
-    - ${MEMO_DATA:-./data}:/data
-  restart: unless-stopped
+#
+# The container also migrates the database at startup and runs the scheduled tasks
+# (reminders, queue, daily Linxo import): RUN_MIGRATIONS=0 / RUN_SCHEDULER=0 to disable them.
 
 services:
   app:
-    <<: *memo
+    image: ynizon/memo:${MEMO_TAG:-latest}
+    build: .
     environment:
       TZ: ${TZ:-Europe/Paris}
-      RUN_MIGRATIONS: "1"
+    volumes:
+      - ${MEMO_DATA:-./data}:/data
     ports:
       - "${APP_PORT:-8080}:80"
-
-  # Laravel scheduler: reminders, queue, daily Linxo import (php artisan linxo:import)
-  scheduler:
-    <<: *memo
-    command: ["php", "artisan", "schedule:work"]
     # Chromium needs memory for the Linxo pages
     shm_size: 512m
-    depends_on:
-      - app
+    restart: unless-stopped

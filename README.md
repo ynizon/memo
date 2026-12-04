@@ -44,7 +44,8 @@ Tout ce qui doit être conservé est dans le volume partagé `/data` (`./data` p
 - `database.sqlite` : la base (pour reprendre une base existante, la copier dans `data/` avant le démarrage).
 - `storage/` : pièces jointes, logs, profil Chrome de l'import Linxo.
 
-Le service `scheduler` lance les tâches planifiées, dont l'import Linxo quotidien (`php artisan linxo:import`).
+Le conteneur applique les migrations au démarrage et lance les tâches planifiées, dont l'import Linxo quotidien
+(`php artisan linxo:import`) : `RUN_MIGRATIONS=0` / `RUN_SCHEDULER=0` pour les désactiver.
 
 ## Theme
 Creative TIM
