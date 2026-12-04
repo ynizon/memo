@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Reverse proxies whose X-Forwarded-* headers are trusted: "*" or a list (ex: "10.0.3.0/24 172.16.0.0/12")
+    'trusted_proxies' => env('TRUSTED_PROXIES', '*'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

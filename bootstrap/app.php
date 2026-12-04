@@ -12,7 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        // Behind a reverse proxy (NAS): use the X-Forwarded-* headers (https, domain)
+        // Behind a reverse proxy (NAS): use the X-Forwarded-* headers (https, domain).
+        // TRUSTED_PROXIES restricts the trusted proxies (see AppServiceProvider)
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions) {
