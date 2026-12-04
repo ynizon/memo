@@ -34,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
             URL::forceRootUrl($url);
             if (str_starts_with($url, 'https://')) {
                 URL::forceScheme('https');
+                // The QNAP reverse proxy does not send X-Forwarded-Proto: without this, the redirections
+                // to the previous page (failed login, validation errors...) go to http
+                $this->app['request']->server->set('HTTPS', 'on');
             }
         }
     }
