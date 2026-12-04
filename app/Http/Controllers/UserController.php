@@ -91,7 +91,7 @@ class UserController extends Controller
         $user->linxo_error = null;
         $user->save();
 
-        return redirect("/accounts")->with('success', __("Linxo access saved"));
+        return redirect(route('profile.edit') . '#linxo')->with('success', __("Linxo access saved"));
     }
 
     public function setBankDate($field, Request $request){

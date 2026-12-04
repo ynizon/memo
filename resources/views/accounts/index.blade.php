@@ -34,16 +34,11 @@
                                         </label>
                                     </form>
 
-                                    <form method="post" action="/users/linxo" class="d-flex justify-content-end gap-2 mb-2">
-                                        {{ csrf_field() }}
-                                        <input type="text" name="linxo_login" class="form-control form-control-sm w-auto"
-                                               placeholder="{{__("Linxo login")}}" autocomplete="off"
-                                               value="{{ Auth::user()->linxo_login }}">
-                                        <input type="password" name="linxo_password" class="form-control form-control-sm w-auto"
-                                               autocomplete="new-password"
-                                               placeholder="{{ Auth::user()->linxo_password ? '••••••••' : __("Linxo password") }}">
-                                        <button type="submit" class="btn btn-sm btn-dark mb-0">{{__("Save")}}</button>
-                                    </form>
+                                    <p class="text-xs mb-2">
+                                        <a href="{{ route('profile.edit') }}#linxo">
+                                            {{ Auth::user()->linxo_login ? __('Linxo automatic import: enabled') : __('Linxo automatic import: configure it in your profile') }}
+                                        </a>
+                                    </p>
                                     @if (Auth::user()->linxo_error)
                                         <p class="text-danger text-xs">{{__("Last automatic import failed")}}: {{ Auth::user()->linxo_error }}</p>
                                     @endif

@@ -72,6 +72,41 @@
                                 </form>
                             </div>
                         </div>
+
+                        {{-- Automatic daily import of the Linxo history (php artisan linxo:import) --}}
+                        <div class="row" id="linxo">
+                            <div class="col-md-12 px-4 pb-4">
+                                <hr>
+                                <h6>{{__('Linxo automatic import')}}</h6>
+                                <p class="text-sm mb-2">
+                                    {{__('Every day, the history of your Linxo accounts is downloaded and imported in the Bank page.')}}
+                                    @if ($user->linxo_at)
+                                        <br>{{__("Last update")}}: {{ formatDate($user->linxo_at) }}
+                                    @endif
+                                </p>
+                                @if ($user->linxo_error)
+                                    <div class="alert alert-danger text-white text-sm">
+                                        {{__("Last automatic import failed")}}: {{ $user->linxo_error }}
+                                    </div>
+                                @endif
+                                <form method="post" action="{{ route('profile.setLinxo') }}">
+                                    @csrf
+                                    <div class="form-group">
+                                        <label for="linxo_login">{{__("Linxo login")}}</label>
+                                        <input type="text" class="form-control" id="linxo_login" name="linxo_login"
+                                               autocomplete="off" value="{{ $user->linxo_login }}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="linxo_password">{{__("Linxo password")}}</label>
+                                        <input type="password" class="form-control" id="linxo_password" name="linxo_password"
+                                               autocomplete="new-password"
+                                               placeholder="{{ $user->linxo_password ? '••••••••' : '' }}">
+                                        <small class="text-xs">{{__('Leave empty to keep the saved password, remove the login to disable the import.')}}</small>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">{{__("Save")}}</button>
+                                </form>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
