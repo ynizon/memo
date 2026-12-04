@@ -385,5 +385,10 @@
     "Every day, the history of your Linxo accounts is downloaded and imported in the Bank page.": "Chaque jour, l'historique de vos comptes Linxo est téléchargé et importé dans la page Banque.",
     "Leave empty to keep the saved password, remove the login to disable the import.": "Laissez vide pour garder le mot de passe enregistré, videz l'identifiant pour désactiver l'import.",
     "Linxo automatic import: enabled": "Import automatique Linxo : activé",
-    "Linxo automatic import: configure it in your profile": "Import automatique Linxo : à configurer dans votre profil"
+    "Linxo automatic import: configure it in your profile": "Import automatique Linxo : à configurer dans votre profil",
+    "Linxo import failed": "Échec de l'import Linxo",
+    "The automatic import of your Linxo history failed.": "L'import automatique de votre historique Linxo a échoué.",
+    "Error": "Erreur",
+    "If Linxo asks for it, synchronize your bank again on linxo.com, and check your Linxo access in your profile.": "Si Linxo le demande, resynchronisez votre banque sur linxo.com, et vérifiez votre accès Linxo dans votre profil.",
+    "Open my profile": "Ouvrir mon profil"
 }

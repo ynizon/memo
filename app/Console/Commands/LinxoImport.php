@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Managers\AccountManager;
 use App\Models\User;
+use App\Notifications\LinxoImportFailed;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -41,6 +42,13 @@ class LinxoImport extends Command
                 Log::error("Linxo import of user {$user->id}: " . $e->getMessage());
                 $this->error("User {$user->id}: " . $e->getMessage());
                 $status = self::FAILURE;
+
+                // Warn the user by mail (a mail problem must not stop the import of the other users)
+                try {
+                    $user->notify(new LinxoImportFailed($e->getMessage()));
+                } catch (\Throwable $mailException) {
+                    Log::error("Linxo import of user {$user->id}, mail not sent: " . $mailException->getMessage());
+                }
             }
         }
 
