@@ -31,7 +31,6 @@ WEB=0
 [ "$1" = "apache2-foreground" ] && WEB=1
 if [ "${RUN_MIGRATIONS:-$WEB}" = "1" ]; then
     as_www php artisan migrate --force
-    as_www php artisan storage:link 2>/dev/null || true
 fi
 as_www php artisan config:cache
 # A view that can not be compiled must not prevent the application from starting
