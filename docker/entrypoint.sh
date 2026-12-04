@@ -19,6 +19,9 @@ if [ ! -f /data/.env ]; then
 fi
 [ -f "$DB_DATABASE" ] || touch "$DB_DATABASE"
 chown -R www-data:www-data /data bootstrap/cache
+# Attachments: writable by everyone, to copy files from the NAS share (SMB)
+mkdir -p /data/storage/app/attachments
+chmod -R a+rwX /data/storage/app/attachments
 
 if ! grep -Eq '^APP_KEY=.+' /data/.env; then
     # The key also encrypts the saved Linxo passwords: never change it afterwards
