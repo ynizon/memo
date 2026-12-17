@@ -54,6 +54,9 @@ COPY docker/entrypoint.sh /usr/local/bin/memo-entrypoint
 RUN chmod +x /usr/local/bin/memo-entrypoint
 
 VOLUME ["/data"]
+# Watchtower on the NAS redeploys the container when a new image is published
+LABEL com.centurylinklabs.watchtower.enable="true"
+
 EXPOSE 80
 
 ENTRYPOINT ["memo-entrypoint"]
